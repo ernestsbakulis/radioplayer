@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RML New Player</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+  body {
+    background: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Montserrat, Arial, sans-serif;
+    margin: 0;
+  }
+
+  .player {
+    background: #fff;
+    border: 2px solid #326fbd;
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 360px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  .logo img {
+    max-width: 160px;
+  }
+
+  .station-text {
+    width: 100%;
+    height: 28px;
+    overflow: hidden;
+    position: relative;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    color: #326fbd;
+  }
+
+  .fade-text {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+    white-space: nowrap;
+  }
+
+  .fade-text.show {
+    opacity: 1;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .controls button {
+    background: #326fbd;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  .controls button:hover {
+    background: #245094;
+  }
+
+  .volume-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-grow: 1;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #326fbd 70%, #e0e0e0 70%);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 15px;
+    width: 15px;
+    border-radius: 50%;
+    background: #326fbd;
+    cursor: pointer;
+    margin-top: -4px;
+  }
+
+  input[type="range"]::-moz-range-thumb,
+  input[type="range"]::-ms-thumb {
+    height: 15px;
+    width: 15px;
+    border-radius: 50%;
+    background: #326fbd;
+    cursor: pointer;
+  }
+
+  .visualizer {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
+    width: 100%;
+    height: 30px;
+  }
+
+  .bar {
+    width: 4px;
+    background: #326fbd;
+    height: 10px;
+    transition: height 0.2s;
+    border-radius: 2px;
+  }
+
+  .volume-icon {
+    font-size: 18px;
+    color: #326fbd;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="player">
+  <div class="logo">
+    <img src="https://rml.lv/wp-content/uploads/2016/09/RADIO_MARIJA_LOGO.png" alt="Logo">
+  </div>
+
+  <div class="station-text">
+    <span class="fade-text show" id="text1">Patvērums Dievā 24h</span>
+    <span class="fade-text" id="text2">Zvani: 67969131 - Ziedo: 90006769</span>
+  </div>
+
+  <div class="controls">
+    <button id="playPauseBtn">▶</button>
+    <div class="volume-container">
+      <i id="volumeIcon" class="fas fa-volume-down volume-icon"></i>
+      <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7">
+    </div>
+  </div>
+
+  <div class="visualizer" id="visualizer"></div>
+  <audio id="radioAudio" src="https://dreamsiteradiocp2.com/proxy/rmlatvia2?mp=/stream"></audio>
+</div>
+
+<script>
+const audio = document.getElementById("radioAudio");
+const playPauseBtn = document.getElementById("playPauseBtn");
+const volumeSlider = document.getElementById("volumeSlider");
+const volumeIcon = document.getElementById("volumeIcon");
+const visualizer = document.getElementById("visualizer");
+
+const text1 = document.getElementById("text1");
+const text2 = document.getElementById("text2");
+
+let currentText = 1;
+setInterval(() => {
+  if (currentText === 1) {
+    text1.classList.remove("show");
+    text2.classList.add("show");
+    currentText = 2;
+  } else {
+    text2.classList.remove("show");
+    text1.classList.add("show");
+    currentText = 1;
+  }
+}, 6000);
+
+// Create bars for visualizer
+const numBars = 20;
+const bars = [];
+for (let i = 0; i < numBars; i++) {
+  const bar = document.createElement("div");
+  bar.classList.add("bar");
+  visualizer.appendChild(bar);
+  bars.push(bar);
+}
+
+let isPlaying = false;
+let visualizerInterval;
+
+playPauseBtn.addEventListener("click", () => {
+  if (!isPlaying) {
+    audio.play().catch(err => console.log(err));
+    playPauseBtn.textContent = "⏸";
+    startVisualizer();
+  } else {
+    audio.pause();
+    playPauseBtn.textContent = "▶";
+    stopVisualizer();
+  }
+  isPlaying = !isPlaying;
+});
+
+volumeSlider.addEventListener("input", () => {
+  audio.volume = volumeSlider.value;
+  updateVolumeIcon(volumeSlider.value);
+  const percent = volumeSlider.value * 100;
+  volumeSlider.style.background = `linear-gradient(to right, #326fbd ${percent}%, #e0e0e0 ${percent}%)`;
+});
+
+function updateVolumeIcon(vol) {
+  if (vol == 0) {
+    volumeIcon.className = "fas fa-volume-mute volume-icon";
+  } else if (vol <= 0.3) {
+    volumeIcon.className = "fas fa-volume-down volume-icon";
+  } else if (vol <= 0.7) {
+    volumeIcon.className = "fas fa-volume-up volume-icon";
+  } else {
+    volumeIcon.className = "fas fa-volume-high volume-icon";
+  }
+}
+updateVolumeIcon(volumeSlider.value);
+
+const targets = bars.map(() => 30);
+
+function startVisualizer() {
+  visualizerInterval = setInterval(() => {
+    bars.forEach((bar, i) => {
+      targets[i] = 10 + Math.random() * 20;
+      const current = parseFloat(bar.style.height) || 10;
+      const newHeight = current + (targets[i] - current) * 0.1;
+      bar.style.height = newHeight + "px";
+    });
+  }, 150);
+}
+
+function stopVisualizer() {
+  clearInterval(visualizerInterval);
+  bars.forEach(bar => bar.style.height = "15px");
+}
+</script>
+
+</body>
+</html>
